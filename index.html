@@ -1,0 +1,1292 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#111111" />
+  <meta name="description" content="Communication immédiate, sans barrière de langue" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="LangBridge" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <title>LangBridge</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400;1,700&display=swap');
+
+    :root {
+      --yellow: #FFD600;
+      --yellow-bg: #2a2600;
+      --yellow-dim: rgba(255,214,0,0.12);
+      --bg: #111111;
+      --surface: #1e1e1e;
+      --surface2: #2a2a2a;
+      --border: #3a3a3a;
+      --text: #ffffff;
+      --text-muted: #999999;
+      --radius: 12px;
+      /* split screen zone heights */
+      --split-half: calc(50vh - 2px);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      height: 100%;
+      font-family: 'Atkinson Hyperlegible', Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      overflow: hidden;
+    }
+
+    /* ══════════════════════════════════════
+       ONBOARDING
+    ══════════════════════════════════════ */
+    #onboarding {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      padding: 1.5rem;
+      text-align: center;
+      overflow-y: auto;
+    }
+    #onboarding h1 { font-size: 2.4rem; font-weight: 700; letter-spacing: -1px; margin-bottom: 0.3rem; }
+    #onboarding .subtitle { font-size: 0.95rem; color: var(--text-muted); margin-bottom: 2rem; max-width: 320px; }
+
+    .step-label {
+      font-size: 0.72rem; color: var(--text-muted);
+      text-transform: uppercase; letter-spacing: 1.5px;
+      margin-bottom: 0.6rem; align-self: flex-start;
+      width: 100%; max-width: 420px;
+    }
+    .lang-grid {
+      display: grid; grid-template-columns: 1fr 1fr 1fr;
+      gap: 10px; width: 100%; max-width: 420px; margin-bottom: 1.2rem;
+    }
+    .lang-btn {
+      background: var(--surface); border: 2px solid var(--border);
+      color: var(--text); border-radius: var(--radius);
+      padding: 14px 10px; font-size: 0.9rem; font-weight: 700;
+      font-family: 'Atkinson Hyperlegible', Arial, sans-serif;
+      cursor: pointer; transition: border-color 0.12s, background 0.12s; line-height: 1.3;
+    }
+    .lang-btn:hover { border-color: #888; background: var(--surface2); }
+    .lang-btn.selected { border-color: var(--yellow); background: var(--yellow-bg); color: var(--yellow); }
+
+    .confirm-btn {
+      background: var(--yellow); color: #111; border: none;
+      border-radius: var(--radius); padding: 16px 40px;
+      font-size: 1.1rem; font-weight: 700;
+      font-family: 'Atkinson Hyperlegible', Arial, sans-serif;
+      cursor: pointer; margin-top: 0.8rem; display: none;
+      width: 100%; max-width: 420px;
+    }
+    .confirm-btn.visible { display: block; }
+
+    /* ══════════════════════════════════════
+       APP SHELL — MODE NORMAL
+    ══════════════════════════════════════ */
+    #app {
+      display: none; flex-direction: column; height: 100%;
+    }
+    #app.visible { display: flex; }
+
+    /* ── HEADER ── */
+    #header {
+      background: var(--surface); padding: 8px 12px;
+      display: flex; align-items: center; justify-content: space-between;
+      border-bottom: 2.5px solid var(--yellow); flex-shrink: 0;
+      min-height: 52px;
+    }
+    .lang-display { display: flex; align-items: center; gap: 8px; }
+    .lang-tag {
+      background: var(--surface2); border-radius: 6px; padding: 5px 12px;
+      font-size: 0.85rem; font-weight: 700; cursor: pointer;
+      border: 1.5px solid var(--border);
+    }
+    .lang-tag:hover { border-color: #888; }
+    .lang-arrow { color: var(--yellow); font-size: 1.2rem; font-weight: 700; cursor: pointer; }
+    .lang-arrow:hover { opacity: 0.7; }
+    .header-btns { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+    .icon-btn {
+      background: var(--surface2); border: 1.5px solid transparent;
+      color: var(--text); border-radius: 8px;
+      width: 38px; height: 38px; cursor: pointer; font-size: 1rem;
+      display: flex; align-items: center; justify-content: center;
+      transition: background 0.12s, border-color 0.12s; font-family: inherit;
+    }
+    .icon-btn:hover { background: #3a3a3a; }
+    .icon-btn.active { background: var(--yellow-bg); border-color: var(--yellow); color: var(--yellow); }
+
+    /* ── SUGGESTIONS ── */
+    #suggestions {
+      background: #181600; border-bottom: 2px solid #665500;
+      padding: 8px 10px; flex-shrink: 0; display: none;
+    }
+    #suggestions.visible { display: block; }
+    .sugg-label { font-size: 0.68rem; color: #aa9900; text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 6px; }
+    .sugg-row {
+      display: flex; gap: 7px; overflow-x: auto;
+      -webkit-overflow-scrolling: touch; scrollbar-width: none; padding-bottom: 2px;
+    }
+    .sugg-row::-webkit-scrollbar { display: none; }
+    .sugg-chip {
+      background: #252200; border: 1.5px solid #555500; color: var(--yellow);
+      border-radius: 8px; padding: 8px 13px; font-size: 0.82rem; font-weight: 700;
+      font-family: 'Atkinson Hyperlegible', Arial, sans-serif;
+      cursor: pointer; white-space: nowrap; flex-shrink: 0; transition: background 0.1s;
+    }
+    .sugg-chip:hover { background: #333300; }
+
+    /* ── GRID CONTAINER ── */
+    #grid-container {
+      flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 8px;
+    }
+    .panel-grid { display: grid; gap: 8px; }
+    .panel-grid.cols-2 { grid-template-columns: 1fr 1fr; }
+    .panel-grid.cols-3 { grid-template-columns: 1fr 1fr 1fr; }
+
+    /* ── PANEL ── */
+    .panel {
+      background: var(--surface); border: 2px solid var(--border);
+      border-radius: var(--radius); padding: 10px 8px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      cursor: pointer; min-height: 72px; position: relative;
+      transition: border-color 0.1s, background 0.1s, transform 0.08s; user-select: none;
+    }
+    .panel:hover { border-color: #666; background: var(--surface2); }
+    .panel:active { transform: scale(0.95); }
+    .panel.speaking { border-color: var(--yellow); background: var(--yellow-bg); }
+    .panel .native { font-size: 0.72rem; color: var(--text-muted); margin-bottom: 4px; text-align: center; line-height: 1.2; }
+    .panel .target { font-size: 1rem; font-weight: 700; color: var(--text); text-align: center; line-height: 1.25; }
+    .panel.cols-3 .native { font-size: 0.62rem; }
+    .panel.cols-3 .target { font-size: 0.85rem; }
+    .audio-dot {
+      position: absolute; top: 7px; right: 8px;
+      width: 7px; height: 7px; background: var(--yellow); border-radius: 50%; opacity: 0.4;
+    }
+    .panel.speaking .audio-dot { opacity: 1; animation: blink 0.5s infinite alternate; }
+    @keyframes blink { from { opacity: 0.3; } to { opacity: 1; } }
+
+    /* ── PAIR PANEL ── */
+    .pair-panel {
+      background: var(--surface); border: 2px solid var(--border);
+      border-radius: var(--radius); overflow: hidden; min-height: 72px;
+      display: flex; flex-direction: column;
+    }
+    .pair-half {
+      flex: 1; padding: 8px; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; cursor: pointer;
+      transition: background 0.1s; position: relative;
+    }
+    .pair-half:first-child { border-bottom: 1px solid var(--border); }
+    .pair-half:hover { background: var(--surface2); }
+    .pair-half:active { opacity: 0.7; }
+    .pair-half.speaking { background: var(--yellow-bg); }
+    .pair-half .native { font-size: 0.65rem; color: var(--text-muted); margin-bottom: 2px; text-align: center; line-height: 1.2; }
+    .pair-half .target { font-size: 0.88rem; font-weight: 700; color: var(--text); text-align: center; line-height: 1.2; }
+    .pair-half.cols-3 .target { font-size: 0.78rem; }
+
+    /* ══════════════════════════════════════
+       MODE SPLIT SCREEN
+    ══════════════════════════════════════ */
+    #split-screen {
+      display: none; flex-direction: column; height: 100%; position: relative;
+    }
+    #split-screen.visible { display: flex; }
+
+    .split-divider {
+      position: relative; flex-shrink: 0; height: 4px;
+      background: var(--yellow); z-index: 10;
+    }
+    .split-divider-label {
+      position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+      background: var(--yellow); color: #111; font-size: 0.65rem; font-weight: 700;
+      padding: 2px 10px; border-radius: 20px; white-space: nowrap;
+      letter-spacing: 1px; text-transform: uppercase;
+    }
+
+    /* zone du haut = MOI (lecture normale) */
+    .split-zone {
+      flex: 1; overflow: hidden; display: flex; flex-direction: column;
+    }
+    .split-zone.zone-me { background: #161616; }
+    .split-zone.zone-them {
+      background: #131313;
+      transform: rotate(180deg); /* tout le panneau retourné */
+    }
+
+    .split-zone-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 6px 12px; background: rgba(255,255,255,0.03); flex-shrink: 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .split-zone-title {
+      font-size: 0.7rem; text-transform: uppercase; letter-spacing: 1.5px;
+      color: var(--text-muted); font-weight: 700;
+    }
+    .split-lang-badge {
+      background: var(--yellow-bg); border: 1px solid var(--yellow);
+      color: var(--yellow); font-size: 0.7rem; font-weight: 700;
+      border-radius: 6px; padding: 3px 8px;
+    }
+
+    .split-grid-wrapper {
+      flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 6px;
+    }
+
+    .split-panel-grid { display: grid; gap: 6px; }
+    .split-panel-grid.cols-2 { grid-template-columns: 1fr 1fr; }
+    .split-panel-grid.cols-3 { grid-template-columns: 1fr 1fr 1fr; }
+
+    .split-panel {
+      background: var(--surface); border: 2px solid var(--border);
+      border-radius: 10px; padding: 8px 6px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      cursor: pointer; min-height: 58px; position: relative;
+      transition: border-color 0.1s, background 0.1s, transform 0.08s; user-select: none;
+    }
+    .split-panel:hover { border-color: #666; background: var(--surface2); }
+    .split-panel:active { transform: scale(0.95); }
+    .split-panel.speaking { border-color: var(--yellow); background: var(--yellow-bg); }
+    .split-panel .sp-native { font-size: 0.62rem; color: var(--text-muted); margin-bottom: 3px; text-align: center; line-height: 1.2; }
+    .split-panel .sp-target { font-size: 0.88rem; font-weight: 700; color: var(--text); text-align: center; line-height: 1.2; }
+
+    /* suggestions côté interlocuteur (en bas = zone rotated) */
+    .split-sugg-bar {
+      flex-shrink: 0; padding: 6px 8px; background: #181600; border-top: 1.5px solid #554400;
+    }
+    .split-sugg-bar .sugg-label { font-size: 0.62rem; margin-bottom: 5px; }
+    .split-sugg-row {
+      display: flex; gap: 6px; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none;
+    }
+    .split-sugg-row::-webkit-scrollbar { display: none; }
+    .split-sugg-chip {
+      background: #252200; border: 1.5px solid #554400; color: var(--yellow);
+      border-radius: 8px; padding: 7px 11px; font-size: 0.78rem; font-weight: 700;
+      font-family: 'Atkinson Hyperlegible', Arial, sans-serif;
+      cursor: pointer; white-space: nowrap; flex-shrink: 0; transition: background 0.1s;
+    }
+    .split-sugg-chip:hover { background: #333300; }
+
+    /* ── SPLIT PAIR PANEL ── */
+    .split-pair {
+      background: var(--surface); border: 2px solid var(--border);
+      border-radius: 10px; overflow: hidden; min-height: 58px; display: flex; flex-direction: column;
+    }
+    .split-pair-half {
+      flex: 1; padding: 6px 8px; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; cursor: pointer; transition: background 0.1s;
+    }
+    .split-pair-half:first-child { border-bottom: 1px solid var(--border); }
+    .split-pair-half:hover { background: var(--surface2); }
+    .split-pair-half.speaking { background: var(--yellow-bg); }
+    .split-pair-half .sp-native { font-size: 0.6rem; color: var(--text-muted); margin-bottom: 2px; text-align: center; }
+    .split-pair-half .sp-target { font-size: 0.82rem; font-weight: 700; text-align: center; }
+
+    /* ── Barre de navigation mode split ── */
+    #split-nav {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: var(--surface); border-top: 2px solid var(--yellow);
+      display: none; align-items: center; justify-content: space-around;
+      padding: 6px 0 8px; z-index: 50;
+    }
+    #split-nav.visible { display: flex; }
+    .snav-btn {
+      background: none; border: none; color: var(--text-muted);
+      font-size: 0.7rem; font-weight: 700; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; gap: 2px;
+      padding: 4px 12px; border-radius: 8px; transition: color 0.1s;
+      font-family: inherit;
+    }
+    .snav-btn .snav-icon { font-size: 1.3rem; }
+    .snav-btn:hover { color: var(--text); }
+    .snav-btn.active { color: var(--yellow); }
+
+    /* ══════════════════════════════════════
+       SETTINGS OVERLAY
+    ══════════════════════════════════════ */
+    #settings-panel {
+      display: none; position: fixed; inset: 0;
+      background: rgba(0,0,0,0.97); z-index: 200;
+      flex-direction: column; padding: 1.5rem 1.2rem; overflow-y: auto;
+    }
+    #settings-panel.visible { display: flex; }
+    .settings-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; }
+    .settings-header h2 { font-size: 1.25rem; font-weight: 700; }
+    .close-btn {
+      background: var(--surface2); border: none; color: var(--text);
+      border-radius: 8px; padding: 8px 16px; cursor: pointer;
+      font-size: 0.9rem; font-family: 'Atkinson Hyperlegible', Arial, sans-serif; font-weight: 700;
+    }
+    .setting-block { margin-bottom: 1.4rem; }
+    .setting-block > label { display: block; font-size: 0.72rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 0.6rem; }
+    .setting-block select {
+      background: var(--surface); color: var(--text); border: 2px solid var(--border);
+      border-radius: 8px; padding: 11px 12px; font-size: 1rem;
+      font-family: 'Atkinson Hyperlegible', Arial, sans-serif; width: 100%; cursor: pointer;
+    }
+    .toggle-row {
+      display: flex; align-items: center; justify-content: space-between;
+      background: var(--surface); border-radius: 10px; padding: 13px 14px; margin-bottom: 8px;
+    }
+    .toggle-row span { font-size: 0.95rem; flex: 1; margin-right: 12px; }
+    .toggle {
+      width: 48px; height: 28px; background: #444; border-radius: 14px;
+      position: relative; cursor: pointer; transition: background 0.2s; border: none; flex-shrink: 0;
+    }
+    .toggle.on { background: var(--yellow); }
+    .toggle::after {
+      content: ''; position: absolute; top: 4px; left: 4px;
+      width: 20px; height: 20px; background: #fff; border-radius: 50%; transition: left 0.2s;
+    }
+    .toggle.on::after { left: 24px; background: #111; }
+    .grid-size-btns { display: flex; gap: 8px; }
+    .size-btn {
+      background: var(--surface); border: 2px solid var(--border); color: var(--text);
+      border-radius: 8px; padding: 11px 12px; font-size: 0.95rem;
+      font-family: 'Atkinson Hyperlegible', Arial, sans-serif;
+      cursor: pointer; flex: 1; font-weight: 700; transition: border-color 0.12s;
+    }
+    .size-btn.selected { border-color: var(--yellow); color: var(--yellow); background: var(--yellow-bg); }
+
+    /* ── TOAST ── */
+    #toast {
+      position: fixed; bottom: 1.5rem; left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--surface2); color: var(--text); border: 1.5px solid var(--border);
+      border-radius: 10px; padding: 10px 20px; font-size: 0.9rem; font-weight: 700;
+      z-index: 300; opacity: 0; transition: opacity 0.2s, transform 0.2s;
+      white-space: nowrap; pointer-events: none;
+    }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* ── Adaptation PC / grands écrans ── */
+    @media (min-width: 700px) {
+      #onboarding .lang-grid { grid-template-columns: repeat(3, 1fr); max-width: 560px; }
+      #onboarding h1 { font-size: 3rem; }
+
+      /* Mode normal : sidebar + grille principale */
+      #app { flex-direction: row; }
+      #header {
+        flex-direction: column; justify-content: flex-start; align-items: stretch;
+        width: 200px; min-width: 200px; border-bottom: none; border-right: 2.5px solid var(--yellow);
+        padding: 16px 12px; gap: 12px; min-height: 100%;
+      }
+      .lang-display { flex-direction: column; gap: 6px; align-items: flex-start; }
+      .lang-arrow { align-self: center; font-size: 1.5rem; }
+      .header-btns { flex-direction: column; width: 100%; }
+      .icon-btn { width: 100%; border-radius: 8px; justify-content: flex-start; padding: 0 10px; gap: 8px; font-size: 0.85rem; height: 40px; }
+      .icon-btn::after { content: attr(data-label); }
+
+      #suggestions { border-bottom: none; border-right: 2px solid #665500; width: 200px; flex-shrink: 0; }
+      .sugg-row { flex-direction: column; overflow-x: unset; overflow-y: auto; }
+
+      #app-main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+      #grid-container { flex: 1; padding: 12px; }
+
+      /* split screen PC = côte à côte */
+      #split-screen.visible { flex-direction: row; }
+      .split-divider { width: 4px; height: auto; }
+      .split-divider-label { transform: translate(-50%, -50%) rotate(90deg); top: 50%; left: 50%; }
+      .split-zone.zone-them { transform: none; } /* pas de rotation sur PC */
+      .zone-them .split-zone-header { flex-direction: row-reverse; }
+      .zone-them .sp-native, .zone-them .sp-target { direction: ltr; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════
+     ONBOARDING
+══════════════════════════════════════ -->
+<div id="onboarding">
+  <h1>LangBridge</h1>
+  <p class="subtitle">Communication immédiate, sans barrière de langue</p>
+  <div class="step-label">1. Ma langue natale</div>
+  <div class="lang-grid" id="native-grid"></div>
+  <div class="step-label">2. Langue cible</div>
+  <div class="lang-grid" id="target-grid"></div>
+  <button class="confirm-btn" id="confirm-btn">Commencer →</button>
+</div>
+
+<!-- ══════════════════════════════════════
+     APP — mode normal
+══════════════════════════════════════ -->
+<div id="app">
+  <div id="header">
+    <div class="lang-display">
+      <span class="lang-tag" id="hdr-native">FR</span>
+      <span class="lang-arrow" id="swap-btn" title="Inverser">⇄</span>
+      <span class="lang-tag" id="hdr-target">AR</span>
+    </div>
+    <div class="header-btns">
+      <button class="icon-btn" id="split-btn"    data-label=" Split screen" title="Mode split screen">⊞</button>
+      <button class="icon-btn" id="sugg-btn"     data-label=" Suggestions"  title="Suggestions">💡</button>
+      <button class="icon-btn" id="pair-toggle-btn" data-label=" Binômes"   title="Panels binômes">⇅</button>
+      <button class="icon-btn" id="settings-btn" data-label=" Paramètres"   title="Paramètres">⚙</button>
+    </div>
+  </div>
+
+  <div id="app-main">
+    <div id="suggestions">
+      <div class="sugg-label">Suggestions</div>
+      <div class="sugg-row" id="sugg-row"></div>
+    </div>
+    <div id="grid-container">
+      <div class="panel-grid cols-2" id="panel-grid"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     MODE SPLIT SCREEN
+══════════════════════════════════════ -->
+<div id="split-screen">
+  <!-- ZONE MOI (haut / gauche) -->
+  <div class="split-zone zone-me" id="zone-me">
+    <div class="split-zone-header">
+      <span class="split-zone-title">Ma langue</span>
+      <span class="split-lang-badge" id="split-badge-me">FR</span>
+    </div>
+    <div class="split-sugg-bar" id="split-sugg-me-bar" style="display:none">
+      <div class="sugg-label">Réponses suggérées</div>
+      <div class="split-sugg-row" id="split-sugg-me-row"></div>
+    </div>
+    <div class="split-grid-wrapper">
+      <div class="split-panel-grid cols-2" id="split-grid-me"></div>
+    </div>
+  </div>
+
+  <!-- DIVIDER -->
+  <div class="split-divider">
+    <div class="split-divider-label" id="split-divider-label">↕ retourner</div>
+  </div>
+
+  <!-- ZONE EUX (bas / droite, retourné) -->
+  <div class="split-zone zone-them" id="zone-them">
+    <div class="split-zone-header">
+      <span class="split-zone-title">Leur langue</span>
+      <span class="split-lang-badge" id="split-badge-them">AR</span>
+    </div>
+    <!-- Suggestions pour l'interlocuteur (réponses dans leur langue) -->
+    <div class="split-sugg-bar" id="split-sugg-them-bar">
+      <div class="sugg-label">Suggestions pour eux</div>
+      <div class="split-sugg-row" id="split-sugg-them-row"></div>
+    </div>
+    <div class="split-grid-wrapper">
+      <div class="split-panel-grid cols-2" id="split-grid-them"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Barre nav split -->
+<div id="split-nav">
+  <button class="snav-btn active" id="snav-split"><span class="snav-icon">⊞</span>Split</button>
+  <button class="snav-btn" id="snav-normal"><span class="snav-icon">☰</span>Normal</button>
+  <button class="snav-btn" id="snav-swap-split"><span class="snav-icon">⇄</span>Inverser</button>
+  <button class="snav-btn" id="snav-settings"><span class="snav-icon">⚙</span>Réglages</button>
+</div>
+
+<!-- ══════════════════════════════════════
+     SETTINGS
+══════════════════════════════════════ -->
+<div id="settings-panel">
+  <div class="settings-header">
+    <h2>⚙ Paramètres</h2>
+    <button class="close-btn" id="close-settings-btn">✕ Fermer</button>
+  </div>
+  <div class="setting-block">
+    <label>Langue natale</label>
+    <select id="set-native"></select>
+  </div>
+  <div class="setting-block">
+    <label>Langue cible</label>
+    <select id="set-target"></select>
+  </div>
+  <div class="setting-block">
+    <label>Taille de la grille</label>
+    <div class="grid-size-btns">
+      <button class="size-btn selected" id="sz2">2 colonnes</button>
+      <button class="size-btn" id="sz3">3 colonnes</button>
+    </div>
+  </div>
+  <div class="setting-block">
+    <label>Options</label>
+    <div class="toggle-row">
+      <span>Panels binômes (oui/non, veux/veux pas…)</span>
+      <button class="toggle on" id="t-pair"></button>
+    </div>
+    <div class="toggle-row">
+      <span>Suggestions statistiques</span>
+      <button class="toggle" id="t-sugg"></button>
+    </div>
+    <div class="toggle-row">
+      <span>Audio (synthèse vocale)</span>
+      <button class="toggle on" id="t-audio"></button>
+    </div>
+    <div class="toggle-row">
+      <span>Afficher langue natale sur les panels</span>
+      <button class="toggle on" id="t-native-label"></button>
+    </div>
+    <div class="toggle-row">
+      <span>Suggestions côté interlocuteur (split)</span>
+      <button class="toggle on" id="t-them-sugg"></button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ══════════════════════════════════════════════════════
+//  DONNÉES
+// ══════════════════════════════════════════════════════
+
+const LANGUAGES = [
+  { code: 'fr', label: 'Français 🇫🇷',   tts: 'fr-FR', short: 'FR' },
+  { code: 'en', label: 'English 🇬🇧',     tts: 'en-GB', short: 'EN' },
+  { code: 'de', label: 'Deutsch 🇩🇪',     tts: 'de-DE', short: 'DE' },
+  { code: 'it', label: 'Italiano 🇮🇹',    tts: 'it-IT', short: 'IT' },
+  { code: 'es', label: 'Español 🇪🇸',     tts: 'es-ES', short: 'ES' },
+  { code: 'fa', label: 'فارسی 🇮🇷',       tts: 'fa-IR', short: 'FA' },
+  { code: 'ps', label: 'دری 🇦🇫',         tts: 'ps-AF', short: 'DRI' },
+  { code: 'pl', label: 'Polski 🇵🇱',      tts: 'pl-PL', short: 'PL' },
+  { code: 'ar', label: 'العربية 🌍',      tts: 'ar-SA', short: 'AR' },
+];
+
+const ITEMS = [
+  {
+    id: 'oui_non', pair: true, native_fr: 'Oui / Non',
+    a: { fr:'Oui', en:'Yes', de:'Ja', it:'Sì', es:'Sí', fa:'بله', ps:'هو', pl:'Tak', ar:'نعم' },
+    b: { fr:'Non', en:'No', de:'Nein', it:'No', es:'No', fa:'نه', ps:'نه', pl:'Nie', ar:'لا' },
+  },
+  {
+    id: 'daccord', pair: true, native_fr: "D'accord / Pas d'accord",
+    a: { fr:"D'accord", en:"Agreed", de:"Einverstanden", it:"D'accordo", es:"De acuerdo", fa:"موافقم", ps:"موافق یم", pl:"Zgadzam się", ar:"أوافق" },
+    b: { fr:"Pas d'accord", en:"I disagree", de:"Nicht einverstanden", it:"Non d'accordo", es:"No estoy de acuerdo", fa:"موافق نیستم", ps:"موافق نه یم", pl:"Nie zgadzam się", ar:"لا أوافق" },
+  },
+  {
+    id: 'veux_pas', pair: true, native_fr: 'Je veux / Je ne veux pas',
+    a: { fr:'Je veux', en:'I want', de:'Ich möchte', it:'Voglio', es:'Quiero', fa:'می‌خواهم', ps:'غواړم', pl:'Chcę', ar:'أريد' },
+    b: { fr:'Je ne veux pas', en:"I don't want", de:'Ich möchte nicht', it:'Non voglio', es:'No quiero', fa:'نمی‌خواهم', ps:'نه غواړم', pl:'Nie chcę', ar:'لا أريد' },
+  },
+  {
+    id: 'comprends', pair: true, native_fr: 'Je comprends / Je ne comprends pas',
+    a: { fr:'Je comprends', en:'I understand', de:'Ich verstehe', it:'Capisco', es:'Entiendo', fa:'می‌فهمم', ps:'پوهیږم', pl:'Rozumiem', ar:'أفهم' },
+    b: { fr:'Je ne comprends pas', en:"I don't understand", de:'Ich verstehe nicht', it:'Non capisco', es:'No entiendo', fa:'نمی‌فهمم', ps:'نه پوهیږم', pl:'Nie rozumiem', ar:'لا أفهم' },
+  },
+  {
+    id: 'arrete', pair: true, native_fr: 'Arrête / Continue',
+    a: { fr:'Arrête', en:'Stop', de:'Stopp', it:'Fermati', es:'Para', fa:'بایست', ps:'ودریږه', pl:'Zatrzymaj się', ar:'توقف' },
+    b: { fr:'Continue', en:'Continue', de:'Weiter', it:'Continua', es:'Continúa', fa:'ادامه بده', ps:'دوام ورکړه', pl:'Kontynuuj', ar:'استمر' },
+  },
+  {
+    id: 'aime', pair: true, native_fr: "J'aime / J'aime pas",
+    a: { fr:"J'aime", en:'I like it', de:'Ich mag es', it:'Mi piace', es:'Me gusta', fa:'دوست دارم', ps:'خوښوم', pl:'Podoba mi się', ar:'أحب' },
+    b: { fr:"J'aime pas", en:"I don't like it", de:'Ich mag es nicht', it:'Non mi piace', es:'No me gusta', fa:'دوست ندارم', ps:'نه خوښوم', pl:'Nie podoba mi się', ar:'لا أحب' },
+  },
+  /* ── Affectif / émotionnel ── */
+  {
+    id: 'enerve_q', pair: false, native_fr: 'Tu es énervé ?',
+    a: { fr:'Tu es énervé ?', en:'Are you angry?', de:'Bist du wütend?', it:'Sei arrabbiato?', es:'¿Estás enfadado?', fa:'عصبانی هستی؟', ps:'غوسه یې؟', pl:'Jesteś zły?', ar:'هل أنت غاضب؟' },
+  },
+  {
+    id: 'pourquoi_enerve', pair: false, native_fr: 'Pourquoi tu es énervé ?',
+    a: { fr:'Pourquoi tu es énervé ?', en:'Why are you angry?', de:'Warum bist du wütend?', it:'Perché sei arrabbiato?', es:'¿Por qué estás enfadado?', fa:'چرا عصبانی هستی؟', ps:'ولې غوسه یې؟', pl:'Dlaczego jesteś zły?', ar:'لماذا أنت غاضب؟' },
+  },
+  {
+    id: 'content_q', pair: false, native_fr: 'Tu es content ?',
+    a: { fr:'Tu es content ?', en:'Are you happy?', de:'Bist du zufrieden?', it:'Sei contento?', es:'¿Estás contento?', fa:'خوشحالی؟', ps:'خوشحاله یې؟', pl:'Jesteś zadowolony?', ar:'هل أنت سعيد؟' },
+  },
+  {
+    id: 'triste_q', pair: true, native_fr: 'Tu es triste ? / Tu as peur ?',
+    a: { fr:'Tu es triste ?', en:'Are you sad?', de:'Bist du traurig?', it:'Sei triste?', es:'¿Estás triste?', fa:'غمگینی؟', ps:'خفه یې؟', pl:'Jesteś smutny?', ar:'هل أنت حزين؟' },
+    b: { fr:'Tu as peur ?', en:'Are you scared?', de:'Hast du Angst?', it:'Hai paura?', es:'¿Tienes miedo?', fa:'می‌ترسی؟', ps:'ویریږې؟', pl:'Boisz się?', ar:'هل أنت خائف؟' },
+  },
+  {
+    id: 'bien_q', pair: true, native_fr: 'Tu vas bien ? / Tu ne vas pas bien ?',
+    a: { fr:'Tu vas bien ?', en:'Are you okay?', de:'Geht es dir gut?', it:'Stai bene?', es:'¿Estás bien?', fa:'حالت خوبه؟', ps:'ښه یې؟', pl:'Dobrze się czujesz?', ar:'هل أنت بخير؟' },
+    b: { fr:'Tu ne vas pas bien ?', en:"Are you not okay?", de:'Geht es dir nicht gut?', it:'Non stai bene?', es:'¿No estás bien?', fa:'حالت خوب نیست؟', ps:'ښه نه یې؟', pl:'Nie jest ci dobrze?', ar:'ألست بخير؟' },
+  },
+  {
+    id: 'besoin_quoi', pair: false, native_fr: 'De quoi tu as besoin ?',
+    a: { fr:'De quoi tu as besoin ?', en:'What do you need?', de:'Was brauchst du?', it:'Di cosa hai bisogno?', es:'¿Qué necesitas?', fa:'به چی نیاز داری؟', ps:'ته به څه اړتیا لرې؟', pl:'Czego potrzebujesz?', ar:'ماذا تحتاج؟' },
+  },
+  {
+    id: 'calme', pair: false, native_fr: 'Calme-toi',
+    a: { fr:'Calme-toi', en:'Calm down', de:'Beruhige dich', it:'Calmati', es:'Cálmate', fa:'آروم باش', ps:'آرام شه', pl:'Uspokój się', ar:'هدّئ نفسك' },
+  },
+  /* ── Essentiels ── */
+  {
+    id: 'bonjour', pair: false, native_fr: 'Bonjour',
+    a: { fr:'Bonjour', en:'Hello', de:'Hallo', it:'Ciao', es:'Hola', fa:'سلام', ps:'سلام', pl:'Cześć', ar:'مرحبا' },
+  },
+  {
+    id: 'aurevoir', pair: false, native_fr: 'Au revoir',
+    a: { fr:'Au revoir', en:'Goodbye', de:'Auf Wiedersehen', it:'Arrivederci', es:'Adiós', fa:'خداحافظ', ps:'پر امان', pl:'Do widzenia', ar:'مع السلامة' },
+  },
+  {
+    id: 'merci', pair: false, native_fr: 'Merci',
+    a: { fr:'Merci', en:'Thank you', de:'Danke', it:'Grazie', es:'Gracias', fa:'ممنون', ps:'مننه', pl:'Dziękuję', ar:'شكراً' },
+  },
+  {
+    id: 'desole', pair: false, native_fr: 'Je suis désolé',
+    a: { fr:'Je suis désolé', en:"I'm sorry", de:'Es tut mir leid', it:'Mi dispiace', es:'Lo siento', fa:'ببخشید', ps:'بخښنه غواړم', pl:'Przepraszam', ar:'آسف' },
+  },
+  {
+    id: 'enchante', pair: false, native_fr: 'Enchanté',
+    a: { fr:'Enchanté', en:'Nice to meet you', de:'Schön dich kennenzulernen', it:'Piacere', es:'Mucho gusto', fa:'خوشوقتم', ps:'خوشحال یم', pl:'Miło cię poznać', ar:'يسعدني لقاؤك' },
+  },
+  {
+    id: 'toilettes', pair: false, native_fr: 'Où sont les toilettes ?',
+    a: { fr:'Où sont les toilettes ?', en:'Where is the toilet?', de:'Wo ist die Toilette?', it:"Dov'è il bagno?", es:'¿Dónde está el baño?', fa:'دستشویی کجاست؟', ps:'تشناب چیرته دی؟', pl:'Gdzie jest toaleta?', ar:'أين الحمام؟' },
+  },
+  {
+    id: 'vais_toilettes', pair: false, native_fr: 'Je vais aux toilettes',
+    a: { fr:'Je vais aux toilettes', en:"I'm going to the toilet", de:'Ich gehe auf die Toilette', it:'Vado in bagno', es:'Voy al baño', fa:'میرم دستشویی', ps:'زه تشناب ته ځم', pl:'Idę do toalety', ar:'أذهب إلى الحمام' },
+  },
+  {
+    id: 'repete', pair: true, native_fr: 'Répète / Répète doucement',
+    a: { fr:'Répète', en:'Repeat please', de:'Bitte wiederholen', it:'Ripeti', es:'Repite', fa:'تکرار کن', ps:'بیا وایه', pl:'Powtórz', ar:'أعد من فضلك' },
+    b: { fr:'Répète doucement', en:'Slowly please', de:'Langsam bitte', it:'Piano per favore', es:'Más despacio', fa:'آرام‌تر بگو', ps:'وروسته وایه', pl:'Wolniej proszę', ar:'ببطء من فضلك' },
+  },
+  {
+    id: 'parle_doucement', pair: false, native_fr: 'Tu peux parler plus doucement ?',
+    a: { fr:'Tu peux parler plus doucement ?', en:'Can you speak more slowly?', de:'Kannst du langsamer sprechen?', it:'Puoi parlare più lentamente?', es:'¿Puedes hablar más despacio?', fa:'می‌تونی آهسته‌تر حرف بزنی؟', ps:'آيا کولای شی ورو خبرې وکړی؟', pl:'Możesz mówić wolniej?', ar:'هل يمكنك التحدث ببطء أكثر؟' },
+  },
+  {
+    id: 'manger', pair: true, native_fr: 'Tu veux manger ? / Je veux manger',
+    a: { fr:'Tu veux manger ?', en:'Do you want to eat?', de:'Möchtest du essen?', it:'Vuoi mangiare?', es:'¿Quieres comer?', fa:'می‌خوای غذا بخوری؟', ps:'غواړی وخوری؟', pl:'Chcesz jeść?', ar:'هل تريد الأكل؟' },
+    b: { fr:'Je veux manger', en:'I want to eat', de:'Ich möchte essen', it:'Voglio mangiare', es:'Quiero comer', fa:'می‌خواهم غذا بخورم', ps:'غواړم وخورم', pl:'Chcę jeść', ar:'أريد الأكل' },
+  },
+  {
+    id: 'question', pair: false, native_fr: 'Je peux poser une question ?',
+    a: { fr:'Je peux poser une question ?', en:'Can I ask a question?', de:'Darf ich eine Frage stellen?', it:'Posso fare una domanda?', es:'¿Puedo hacer una pregunta?', fa:'میتونم یه سوال بپرسم؟', ps:'آیا کولای شم یوه پوښتنه وکړم؟', pl:'Czy mogę zadać pytanie?', ar:'هل يمكنني طرح سؤال؟' },
+  },
+  {
+    id: 'comment_appelles', pair: false, native_fr: 'Comment tu t\'appelles ?',
+    a: { fr:'Comment tu t\'appelles ?', en:"What's your name?", de:'Wie heißt du?', it:'Come ti chiami?', es:'¿Cómo te llamas?', fa:'اسمت چیه؟', ps:'ستاسو نوم څه دی؟', pl:'Jak się nazywasz?', ar:'ما اسمك؟' },
+  },
+  {
+    id: 'je_mappelle', pair: false, native_fr: 'Je m\'appelle…',
+    a: { fr:'Je m\'appelle…', en:'My name is…', de:'Ich heiße…', it:'Mi chiamo…', es:'Me llamo…', fa:'اسمم … هست', ps:'زما نوم … دی', pl:'Mam na imię…', ar:'اسمي…' },
+  },
+  {
+    id: 'numeros', pair: false, native_fr: 'On échange nos numéros ?',
+    a: { fr:'On échange nos numéros ?', en:'Shall we exchange numbers?', de:'Tauschen wir unsere Nummern?', it:'Ci scambiamo i numeri?', es:'¿Intercambiamos números?', fa:'شماره عوض می‌کنیم؟', ps:'شمیرې بدلوو؟', pl:'Wymieniamy się numerami?', ar:'نتبادل الأرقام؟' },
+  },
+  {
+    id: 'parle_pas', pair: false, native_fr: 'Je ne parle pas ta langue',
+    a: { fr:'Je ne parle pas ta langue', en:"I don't speak your language", de:'Ich spreche nicht deine Sprache', it:'Non parlo la tua lingua', es:'No hablo tu idioma', fa:'زبانت رو بلد نیستم', ps:'ستاسو ژبه نه پوهیږم', pl:'Nie mówię w twoim języku', ar:'لا أتحدث لغتك' },
+  },
+  {
+    id: 'apprends', pair: false, native_fr: 'J\'apprends ta langue',
+    a: { fr:'J\'apprends ta langue', en:'I\'m learning your language', de:'Ich lerne deine Sprache', it:'Sto imparando la tua lingua', es:'Estoy aprendiendo tu idioma', fa:'دارم زبانت رو یاد می‌گیرم', ps:'ستاسو ژبه زده کوم', pl:'Uczę się twojego języka', ar:'أتعلم لغتك' },
+  },
+  {
+    id: 'dormir', pair: false, native_fr: 'Je vais dormir',
+    a: { fr:'Je vais dormir', en:"I'm going to sleep", de:'Ich gehe schlafen', it:'Vado a dormire', es:'Voy a dormir', fa:'میرم بخوابم', ps:'زه خوب ته ځم', pl:'Idę spać', ar:'سأنام' },
+  },
+  {
+    id: 'rentre', pair: false, native_fr: 'Je rentre chez moi',
+    a: { fr:'Je rentre chez moi', en:"I'm going home", de:'Ich gehe nach Hause', it:'Torno a casa', es:'Me voy a casa', fa:'میرم خونه', ps:'کور ته ځم', pl:'Idę do domu', ar:'أعود إلى المنزل' },
+  },
+  {
+    id: 'mal_bien', pair: true, native_fr: 'Ça me fait mal / du bien',
+    a: { fr:'Ça me fait mal', en:'It hurts', de:'Es tut weh', it:'Mi fa male', es:'Me duele', fa:'دردم میگیره', ps:'دردم کوی', pl:'To boli', ar:'يؤلمني' },
+    b: { fr:'Ça me fait du bien', en:'It feels good', de:'Es tut gut', it:'Mi fa bene', es:'Me sienta bien', fa:'خوبم میکنه', ps:'ښه احساس کوم', pl:'Dobrze mi to robi', ar:'يريحني' },
+  },
+  {
+    id: 'perdu', pair: false, native_fr: 'Je suis perdu',
+    a: { fr:'Je suis perdu', en:"I'm lost", de:'Ich bin verloren', it:'Mi sono perso', es:'Estoy perdido', fa:'گم شدم', ps:'ورک شوم', pl:'Zgubiłem się', ar:'أنا ضائع' },
+  },
+  {
+    id: 'peur', pair: false, native_fr: 'J\'ai peur',
+    a: { fr:'J\'ai peur', en:"I'm scared", de:'Ich habe Angst', it:'Ho paura', es:'Tengo miedo', fa:'می‌ترسم', ps:'ویریږم', pl:'Boję się', ar:'أنا خائف' },
+  },
+  {
+    id: 'combien', pair: false, native_fr: 'Ça coûte combien ?',
+    a: { fr:'Ça coûte combien ?', en:'How much does it cost?', de:'Wie viel kostet das?', it:'Quanto costa?', es:'¿Cuánto cuesta?', fa:'چند میشه؟', ps:'ورسره کوم', pl:'Ile to kosztuje?', ar:'بكم هذا؟' },
+  },
+  {
+    id: 'gare', pair: false, native_fr: 'Où est la gare ?',
+    a: { fr:'Où est la gare ?', en:'Where is the train station?', de:'Wo ist der Bahnhof?', it:"Dov'è la stazione?", es:'¿Dónde está la estación?', fa:'ایستگاه قطار کجاست؟', ps:'د ریل سټیشن چیرته دی؟', pl:'Gdzie jest dworzec?', ar:'أين المحطة؟' },
+  },
+  {
+    id: 'supermarche', pair: false, native_fr: 'Où est le supermarché ?',
+    a: { fr:'Où est le supermarché ?', en:'Where is the supermarket?', de:'Wo ist der Supermarkt?', it:"Dov'è il supermercato?", es:'¿Dónde está el supermercado?', fa:'سوپرمارکت کجاست؟', ps:'سوپرمارکټ چیرته دی؟', pl:'Gdzie jest supermarket?', ar:'أين السوبرماركت؟' },
+  },
+  {
+    id: 'prefecture', pair: false, native_fr: 'Où est la préfecture ?',
+    a: { fr:'Où est la préfecture ?', en:'Where is the prefecture?', de:'Wo ist die Präfektur?', it:"Dov'è la prefettura?", es:'¿Dónde está la prefectura?', fa:'استانداری کجاست؟', ps:'د سیمې اداره چیرته ده؟', pl:'Gdzie jest prefektura?', ar:'أين المحافظة؟' },
+  },
+  {
+    id: 'telephone_batterie', pair: false, native_fr: 'Mon téléphone n\'a plus de batterie',
+    a: { fr:'Mon téléphone n\'a plus de batterie', en:'My phone is dead', de:'Mein Handy hat keinen Akku mehr', it:'Il mio telefono è scarico', es:'Mi teléfono se quedó sin batería', fa:'باتری گوشیم تموم شده', ps:'د تلیفون بټرۍ مې ختمه شوه', pl:'Mój telefon jest rozładowany', ar:'بطارية هاتفي فرغت' },
+  },
+  {
+    id: 'brancher', pair: false, native_fr: 'Où je peux brancher mon téléphone ?',
+    a: { fr:'Où je peux brancher mon téléphone ?', en:'Where can I charge my phone?', de:'Wo kann ich mein Handy aufladen?', it:'Dove posso caricare il telefono?', es:'¿Dónde puedo cargar mi teléfono?', fa:'کجا میتونم گوشیمو شارژ کنم؟', ps:'تلیفون به چیرته چارج کړم؟', pl:'Gdzie mogę naładować telefon?', ar:'أين يمكنني شحن هاتفي؟' },
+  },
+  {
+    id: 'aide', pair: false, native_fr: 'Tu peux m\'aider ?',
+    a: { fr:'Tu peux m\'aider ?', en:'Can you help me?', de:'Kannst du mir helfen?', it:'Puoi aiutarmi?', es:'¿Puedes ayudarme?', fa:'میتونی کمکم کنی؟', ps:'کولای شی راسره مرسته وکړی؟', pl:'Możesz mi pomóc?', ar:'هل يمكنك مساعدتي؟' },
+  },
+  {
+    id: 'aider', pair: false, native_fr: 'Je veux aider',
+    a: { fr:'Je veux aider', en:'I want to help', de:'Ich möchte helfen', it:'Voglio aiutare', es:'Quiero ayudar', fa:'می‌خواهم کمک کنم', ps:'غواړم مرسته وکړم', pl:'Chcę pomóc', ar:'أريد المساعدة' },
+  },
+  {
+    id: 'retard', pair: true, native_fr: 'Je suis en retard / en avance',
+    a: { fr:'Je suis en retard', en:"I'm late", de:'Ich bin spät', it:'Sono in ritardo', es:'Llego tarde', fa:'دیرم شده', ps:'ناوخته یم', pl:'Spóźniam się', ar:'أنا متأخر' },
+    b: { fr:'Je suis en avance', en:"I'm early", de:'Ich bin früh', it:'Sono in anticipo', es:'Llego temprano', fa:'زود رسیدم', ps:'ژر یم', pl:'Jestem wcześniej', ar:'أنا مبكر' },
+  },
+  {
+    id: 'allons', pair: false, native_fr: 'Allons-y !',
+    a: { fr:'Allons-y !', en:"Let's go!", de:"Los geht's!", it:'Andiamo!', es:'¡Vamos!', fa:'بریم!', ps:'لاړ شو!', pl:'Chodźmy!', ar:'يلا!' },
+  },
+  {
+    id: 'betises', pair: false, native_fr: 'Tu dis des bêtises',
+    a: { fr:'Tu dis des bêtises', en:"You're talking nonsense", de:'Du redest Unsinn', it:'Stai dicendo sciocchezze', es:'Estás diciendo tonterías', fa:'داری چرت میگی', ps:'بې معنې خبرې کوی', pl:'Mówisz bzdury', ar:'تقول كلاماً لا معنى له' },
+  },
+];
+
+const SUGGESTIONS_MAP = {
+  'bonjour':        ['enchante', 'comment_appelles', 'aide'],
+  'enchante':       ['comment_appelles', 'numeros', 'apprends'],
+  'comment_appelles':['je_mappelle', 'numeros', 'apprends'],
+  'je_mappelle':    ['numeros', 'apprends', 'content_q'],
+  'oui_non':        ['daccord', 'veux_pas', 'comprends'],
+  'daccord':        ['veux_pas', 'comprends', 'arrete'],
+  'toilettes':      ['vais_toilettes', 'aide', 'gare'],
+  'gare':           ['supermarche', 'prefecture', 'brancher'],
+  'aurevoir':       ['allons', 'rentre', 'dormir'],
+  'manger':         ['combien', 'toilettes', 'aide'],
+  'perdu':          ['gare', 'supermarche', 'aide'],
+  'peur':           ['aide', 'calme', 'parle_pas'],
+  'telephone_batterie': ['brancher', 'aide', 'question'],
+  'aide':           ['question', 'repete', 'parle_doucement'],
+  'enerve_q':       ['pourquoi_enerve', 'calme', 'besoin_quoi'],
+  'content_q':      ['bien_q', 'besoin_quoi', 'aide'],
+  'bien_q':         ['enerve_q', 'triste_q', 'besoin_quoi'],
+};
+
+// ══════════════════════════════════════════════════════
+//  ÉTAT
+// ══════════════════════════════════════════════════════
+
+const state = {
+  native: null, target: null,
+  showPair: true, showSugg: false,
+  showAudio: true, showNativeLabel: true,
+  showThemSugg: true,
+  gridCols: 2, lastSpoken: null,
+  splitMode: false,
+};
+
+// ══════════════════════════════════════════════════════
+//  ONBOARDING
+// ══════════════════════════════════════════════════════
+
+function buildOnboarding() {
+  ['native-grid', 'target-grid'].forEach((gridId, idx) => {
+    const type = idx === 0 ? 'native' : 'target';
+    const container = document.getElementById(gridId);
+    LANGUAGES.forEach(lang => {
+      const btn = document.createElement('button');
+      btn.className = 'lang-btn';
+      btn.dataset.code = lang.code;
+      btn.textContent = lang.label;
+      btn.addEventListener('click', () => selectLang(type, lang.code, btn));
+      container.appendChild(btn);
+    });
+  });
+  document.getElementById('confirm-btn').addEventListener('click', startApp);
+}
+
+function selectLang(type, code, btn) {
+  const grid = document.getElementById(type === 'native' ? 'native-grid' : 'target-grid');
+  grid.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  state[type] = code;
+  if (state.native && state.target) document.getElementById('confirm-btn').classList.add('visible');
+}
+
+function startApp() {
+  if (!state.native || !state.target) return;
+  if (state.native === state.target) { showToast('Choisissez deux langues différentes'); return; }
+  document.getElementById('onboarding').style.display = 'none';
+  document.getElementById('app').classList.add('visible');
+  savePrefs(); renderHeader(); renderGrid(); populateSettings();
+}
+
+// ══════════════════════════════════════════════════════
+//  HEADER / MODE NORMAL
+// ══════════════════════════════════════════════════════
+
+function renderHeader() {
+  const nLang = LANGUAGES.find(l => l.code === state.native);
+  const tLang = LANGUAGES.find(l => l.code === state.target);
+  document.getElementById('hdr-native').textContent = nLang ? nLang.short : state.native.toUpperCase();
+  document.getElementById('hdr-target').textContent = tLang ? tLang.short : state.target.toUpperCase();
+  document.getElementById('sugg-btn').classList.toggle('active', state.showSugg);
+  document.getElementById('pair-toggle-btn').classList.toggle('active', state.showPair);
+  document.getElementById('split-btn').classList.toggle('active', state.splitMode);
+}
+
+document.getElementById('swap-btn').addEventListener('click', () => {
+  [state.native, state.target] = [state.target, state.native];
+  renderAll(); savePrefs(); syncSettingsSelects();
+});
+
+document.getElementById('sugg-btn').addEventListener('click', () => {
+  state.showSugg = !state.showSugg;
+  document.getElementById('sugg-btn').classList.toggle('active', state.showSugg);
+  document.getElementById('suggestions').classList.toggle('visible', state.showSugg);
+  document.getElementById('t-sugg').classList.toggle('on', state.showSugg);
+  savePrefs();
+});
+
+document.getElementById('pair-toggle-btn').addEventListener('click', () => {
+  state.showPair = !state.showPair;
+  document.getElementById('pair-toggle-btn').classList.toggle('active', state.showPair);
+  document.getElementById('t-pair').classList.toggle('on', state.showPair);
+  renderGrid(); savePrefs();
+});
+
+document.getElementById('settings-btn').addEventListener('click', () => {
+  document.getElementById('settings-panel').classList.add('visible');
+});
+
+// ══════════════════════════════════════════════════════
+//  SPLIT SCREEN
+// ══════════════════════════════════════════════════════
+
+document.getElementById('split-btn').addEventListener('click', () => enterSplitMode());
+document.getElementById('snav-normal').addEventListener('click', () => exitSplitMode());
+document.getElementById('snav-split').addEventListener('click', () => { /* déjà en mode split */ });
+document.getElementById('snav-swap-split').addEventListener('click', () => {
+  [state.native, state.target] = [state.target, state.native];
+  renderAll(); savePrefs(); syncSettingsSelects();
+});
+document.getElementById('snav-settings').addEventListener('click', () => {
+  document.getElementById('settings-panel').classList.add('visible');
+});
+
+function enterSplitMode() {
+  state.splitMode = true;
+  document.getElementById('app').classList.remove('visible');
+  document.getElementById('split-screen').classList.add('visible');
+  document.getElementById('split-nav').classList.add('visible');
+  renderSplitScreen();
+}
+
+function exitSplitMode() {
+  state.splitMode = false;
+  document.getElementById('split-screen').classList.remove('visible');
+  document.getElementById('split-nav').classList.remove('visible');
+  document.getElementById('app').classList.add('visible');
+  renderHeader(); renderGrid();
+}
+
+function renderSplitScreen() {
+  const nLang = LANGUAGES.find(l => l.code === state.native);
+  const tLang = LANGUAGES.find(l => l.code === state.target);
+  document.getElementById('split-badge-me').textContent = nLang ? nLang.short : state.native.toUpperCase();
+  document.getElementById('split-badge-them').textContent = tLang ? tLang.short : state.target.toUpperCase();
+
+  // Côté MOI : panneaux dans ma langue cible (je veux leur dire qqch)
+  renderSplitGrid('split-grid-me', state.target, state.native, false);
+  // Côté EUX : panneaux dans leur langue natale (ils me répondent)
+  renderSplitGrid('split-grid-them', state.native, state.target, true);
+
+  // Suggestions côté eux
+  const themBar = document.getElementById('split-sugg-them-bar');
+  themBar.style.display = state.showThemSugg ? '' : 'none';
+}
+
+function renderSplitGrid(gridId, displayLang, nativeLang, isThemSide) {
+  const grid = document.getElementById(gridId);
+  grid.innerHTML = '';
+  grid.className = 'split-panel-grid cols-' + state.gridCols;
+
+  ITEMS.forEach(item => {
+    if (item.pair && state.showPair) {
+      grid.appendChild(buildSplitPairPanel(item, displayLang, nativeLang, isThemSide));
+    } else {
+      grid.appendChild(buildSplitPanel(item, item.a, displayLang, nativeLang, isThemSide, false));
+      if (item.pair && !state.showPair && item.b) {
+        grid.appendChild(buildSplitPanel(item, item.b, displayLang, nativeLang, isThemSide, true));
+      }
+    }
+  });
+}
+
+function buildSplitPanel(item, translation, displayLang, nativeLang, isThemSide, isBSide) {
+  const panel = document.createElement('div');
+  panel.className = 'split-panel';
+
+  if (state.showNativeLabel) {
+    const native = document.createElement('div');
+    native.className = 'sp-native';
+    native.textContent = (isBSide && item.b ? item.b[nativeLang] : item.a[nativeLang]) || item.native_fr;
+    panel.appendChild(native);
+  }
+
+  const target = document.createElement('div');
+  target.className = 'sp-target';
+  target.textContent = translation[displayLang] || translation['fr'] || '—';
+  panel.appendChild(target);
+
+  panel.addEventListener('click', () => {
+    document.querySelectorAll('.split-panel.speaking').forEach(p => p.classList.remove('speaking'));
+    panel.classList.add('speaking');
+    speakText(translation[displayLang] || translation['fr'], item.id, displayLang);
+    if (isThemSide) updateSplitThemSugg(item.id);
+    else updateSplitMeSugg(item.id);
+    setTimeout(() => panel.classList.remove('speaking'), 2500);
+  });
+  return panel;
+}
+
+function buildSplitPairPanel(item, displayLang, nativeLang, isThemSide) {
+  const pair = document.createElement('div');
+  pair.className = 'split-pair';
+
+  [item.a, item.b].forEach((side, i) => {
+    if (!side) return;
+    const half = document.createElement('div');
+    half.className = 'split-pair-half';
+    if (state.showNativeLabel) {
+      const n = document.createElement('div');
+      n.className = 'sp-native';
+      n.textContent = side[nativeLang] || side['fr'] || '';
+      half.appendChild(n);
+    }
+    const t = document.createElement('div');
+    t.className = 'sp-target';
+    t.textContent = side[displayLang] || side['fr'] || '—';
+    half.appendChild(t);
+    half.addEventListener('click', () => {
+      pair.querySelectorAll('.split-pair-half').forEach(h => h.classList.remove('speaking'));
+      half.classList.add('speaking');
+      speakText(side[displayLang] || side['fr'], item.id, displayLang);
+      if (isThemSide) updateSplitThemSugg(item.id);
+      else updateSplitMeSugg(item.id);
+      setTimeout(() => half.classList.remove('speaking'), 2500);
+    });
+    pair.appendChild(half);
+  });
+  return pair;
+}
+
+function updateSplitThemSugg(itemId) {
+  if (!state.showThemSugg) return;
+  const suggs = SUGGESTIONS_MAP[itemId];
+  const row = document.getElementById('split-sugg-them-row');
+  row.innerHTML = '';
+  if (!suggs) return;
+  suggs.forEach(sid => {
+    const item = ITEMS.find(i => i.id === sid);
+    if (!item) return;
+    const chip = document.createElement('button');
+    chip.className = 'split-sugg-chip';
+    // Dans la zone "eux" retournée : on affiche dans leur langue (state.native)
+    chip.textContent = item.a[state.native] || item.a['fr'];
+    chip.addEventListener('click', () => {
+      speakText(item.a[state.native] || item.a['fr'], item.id, state.native);
+      showToast(item.native_fr);
+    });
+    row.appendChild(chip);
+  });
+}
+
+function updateSplitMeSugg(itemId) {
+  const suggs = SUGGESTIONS_MAP[itemId];
+  const bar = document.getElementById('split-sugg-me-bar');
+  const row = document.getElementById('split-sugg-me-row');
+  row.innerHTML = '';
+  if (!suggs) { bar.style.display = 'none'; return; }
+  bar.style.display = '';
+  suggs.forEach(sid => {
+    const item = ITEMS.find(i => i.id === sid);
+    if (!item) return;
+    const chip = document.createElement('button');
+    chip.className = 'split-sugg-chip';
+    chip.textContent = item.a[state.target] || item.a['fr'];
+    chip.addEventListener('click', () => {
+      speakText(item.a[state.target] || item.a['fr'], item.id, state.target);
+      updateSplitThemSugg(item.id);
+      showToast(item.native_fr);
+    });
+    row.appendChild(chip);
+  });
+}
+
+// ══════════════════════════════════════════════════════
+//  GRILLE NORMALE
+// ══════════════════════════════════════════════════════
+
+function renderGrid() {
+  const grid = document.getElementById('panel-grid');
+  grid.innerHTML = '';
+  grid.className = 'panel-grid cols-' + state.gridCols;
+
+  ITEMS.forEach(item => {
+    if (item.pair && state.showPair) {
+      grid.appendChild(buildPairPanel(item));
+    } else {
+      grid.appendChild(buildSimplePanel(item, item.a, false));
+      if (item.pair && !state.showPair && item.b) {
+        grid.appendChild(buildSimplePanel(item, item.b, true));
+      }
+    }
+  });
+}
+
+function buildSimplePanel(item, translation, isBSide) {
+  const panel = document.createElement('div');
+  panel.className = 'panel' + (state.gridCols === 3 ? ' cols-3' : '');
+  if (state.showNativeLabel) {
+    const native = document.createElement('div');
+    native.className = 'native';
+    native.textContent = (isBSide && item.b ? item.b[state.native] : item.a[state.native]) || item.native_fr;
+    panel.appendChild(native);
+  }
+  const target = document.createElement('div');
+  target.className = 'target';
+  target.textContent = translation[state.target] || translation['fr'] || '—';
+  panel.appendChild(target);
+  const dot = document.createElement('div');
+  dot.className = 'audio-dot';
+  panel.appendChild(dot);
+  panel.addEventListener('click', () => speakPanel(panel, translation[state.target] || translation['fr'], item.id));
+  return panel;
+}
+
+function buildPairPanel(item) {
+  const pair = document.createElement('div');
+  pair.className = 'pair-panel';
+  [item.a, item.b].forEach((side) => {
+    if (!side) return;
+    const half = document.createElement('div');
+    half.className = 'pair-half' + (state.gridCols === 3 ? ' cols-3' : '');
+    if (state.showNativeLabel) {
+      const n = document.createElement('div');
+      n.className = 'native';
+      n.textContent = side[state.native] || side['fr'] || '';
+      half.appendChild(n);
+    }
+    const t = document.createElement('div');
+    t.className = 'target';
+    t.textContent = side[state.target] || side['fr'] || '—';
+    half.appendChild(t);
+    half.addEventListener('click', () => {
+      pair.querySelectorAll('.pair-half').forEach(h => h.classList.remove('speaking'));
+      half.classList.add('speaking');
+      speakText(side[state.target] || side['fr'], item.id, state.target);
+      setTimeout(() => half.classList.remove('speaking'), 2500);
+    });
+    pair.appendChild(half);
+  });
+  return pair;
+}
+
+// ══════════════════════════════════════════════════════
+//  AUDIO
+// ══════════════════════════════════════════════════════
+
+function speakPanel(panel, text, itemId) {
+  document.querySelectorAll('.panel.speaking').forEach(p => p.classList.remove('speaking'));
+  panel.classList.add('speaking');
+  speakText(text, itemId, state.target);
+  setTimeout(() => panel.classList.remove('speaking'), 2500);
+}
+
+function speakText(text, itemId, langCode) {
+  if (!state.showAudio) return;
+  if (!('speechSynthesis' in window)) { showToast('Audio non disponible'); return; }
+  window.speechSynthesis.cancel();
+  const lang = LANGUAGES.find(l => l.code === langCode);
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.lang = lang ? lang.tts : 'fr-FR';
+  utter.rate = 0.9;
+  window.speechSynthesis.speak(utter);
+  state.lastSpoken = itemId;
+  if (state.showSugg) updateSuggestions(itemId);
+}
+
+// ══════════════════════════════════════════════════════
+//  SUGGESTIONS (mode normal)
+// ══════════════════════════════════════════════════════
+
+function updateSuggestions(itemId) {
+  const suggs = SUGGESTIONS_MAP[itemId];
+  const row = document.getElementById('sugg-row');
+  row.innerHTML = '';
+  if (!suggs) return;
+  suggs.forEach(sid => {
+    const item = ITEMS.find(i => i.id === sid);
+    if (!item) return;
+    const chip = document.createElement('button');
+    chip.className = 'sugg-chip';
+    chip.textContent = item.a[state.target] || item.a['fr'];
+    chip.addEventListener('click', () => {
+      speakText(item.a[state.target] || item.a['fr'], item.id, state.target);
+      showToast(item.native_fr);
+    });
+    row.appendChild(chip);
+  });
+}
+
+// ══════════════════════════════════════════════════════
+//  RENDER ALL
+// ══════════════════════════════════════════════════════
+
+function renderAll() {
+  if (state.splitMode) {
+    renderSplitScreen();
+  } else {
+    renderHeader();
+    renderGrid();
+  }
+}
+
+// ══════════════════════════════════════════════════════
+//  SETTINGS
+// ══════════════════════════════════════════════════════
+
+function populateSettings() {
+  const setNative = document.getElementById('set-native');
+  const setTarget = document.getElementById('set-target');
+  setNative.innerHTML = ''; setTarget.innerHTML = '';
+  LANGUAGES.forEach(lang => {
+    const opt1 = new Option(lang.label, lang.code);
+    const opt2 = new Option(lang.label, lang.code);
+    opt1.selected = lang.code === state.native;
+    opt2.selected = lang.code === state.target;
+    setNative.appendChild(opt1);
+    setTarget.appendChild(opt2);
+  });
+  document.getElementById('t-pair').classList.toggle('on', state.showPair);
+  document.getElementById('t-sugg').classList.toggle('on', state.showSugg);
+  document.getElementById('t-audio').classList.toggle('on', state.showAudio);
+  document.getElementById('t-native-label').classList.toggle('on', state.showNativeLabel);
+  document.getElementById('t-them-sugg').classList.toggle('on', state.showThemSugg);
+  document.getElementById('sz2').classList.toggle('selected', state.gridCols === 2);
+  document.getElementById('sz3').classList.toggle('selected', state.gridCols === 3);
+}
+
+function syncSettingsSelects() {
+  document.getElementById('set-native').value = state.native;
+  document.getElementById('set-target').value = state.target;
+}
+
+document.getElementById('set-native').addEventListener('change', e => {
+  state.native = e.target.value; renderAll(); savePrefs();
+});
+document.getElementById('set-target').addEventListener('change', e => {
+  state.target = e.target.value; renderAll(); savePrefs();
+});
+document.getElementById('sz2').addEventListener('click', () => {
+  state.gridCols = 2;
+  document.getElementById('sz2').classList.add('selected');
+  document.getElementById('sz3').classList.remove('selected');
+  renderAll(); savePrefs();
+});
+document.getElementById('sz3').addEventListener('click', () => {
+  state.gridCols = 3;
+  document.getElementById('sz3').classList.add('selected');
+  document.getElementById('sz2').classList.remove('selected');
+  renderAll(); savePrefs();
+});
+
+function bindToggle(id, key, callback) {
+  document.getElementById(id).addEventListener('click', function() {
+    state[key] = !state[key];
+    this.classList.toggle('on', state[key]);
+    if (callback) callback();
+    savePrefs();
+  });
+}
+bindToggle('t-pair', 'showPair', () => {
+  document.getElementById('pair-toggle-btn').classList.toggle('active', state.showPair);
+  renderAll();
+});
+bindToggle('t-sugg', 'showSugg', () => {
+  document.getElementById('sugg-btn').classList.toggle('active', state.showSugg);
+  document.getElementById('suggestions').classList.toggle('visible', state.showSugg);
+});
+bindToggle('t-audio', 'showAudio', null);
+bindToggle('t-native-label', 'showNativeLabel', () => renderAll());
+bindToggle('t-them-sugg', 'showThemSugg', () => {
+  if (state.splitMode) renderSplitScreen();
+});
+
+document.getElementById('close-settings-btn').addEventListener('click', () => {
+  document.getElementById('settings-panel').classList.remove('visible');
+  populateSettings();
+  renderAll();
+});
+
+// ══════════════════════════════════════════════════════
+//  PERSISTANCE
+// ══════════════════════════════════════════════════════
+
+function savePrefs() {
+  try {
+    localStorage.setItem('lb_prefs', JSON.stringify({
+      native: state.native, target: state.target,
+      showPair: state.showPair, showSugg: state.showSugg,
+      showAudio: state.showAudio, showNativeLabel: state.showNativeLabel,
+      showThemSugg: state.showThemSugg, gridCols: state.gridCols,
+    }));
+  } catch(e) {}
+}
+
+function loadPrefs() {
+  try {
+    const raw = localStorage.getItem('lb_prefs');
+    if (!raw) return false;
+    Object.assign(state, JSON.parse(raw));
+    return !!(state.native && state.target);
+  } catch(e) { return false; }
+}
+
+// ══════════════════════════════════════════════════════
+//  TOAST
+// ══════════════════════════════════════════════════════
+
+let toastTimer = null;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+// ══════════════════════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════════════════════
+
+buildOnboarding();
+
+if (loadPrefs() && state.native && state.target) {
+  document.getElementById('onboarding').style.display = 'none';
+  document.getElementById('app').classList.add('visible');
+  renderHeader(); renderGrid(); populateSettings();
+  if (state.showSugg) document.getElementById('suggestions').classList.add('visible');
+} else {
+  document.getElementById('onboarding').style.display = 'flex';
+}
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}
+</script>
+</body>
+</html>
